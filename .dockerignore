@@ -1,0 +1,14 @@
+.git/
+.venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+evals/
+tests/
+ui/
+INTERVIEW_PREP.md
+data/*.db-wal
+data/*.db-shm
+.DS_Store

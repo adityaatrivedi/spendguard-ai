@@ -1,3 +1,13 @@
+---
+title: SpendGuard AI
+emoji: 🛡️
+colorFrom: indigo
+colorTo: blue
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # SpendGuard AI
 
 **SpendGuard AI** is a production-grade **Autonomous Expense Audit & Policy-Enforcement Microservice** built for Indian B2B2C corporate spend management platforms (handling GST invoices, employee reimbursements, and corporate card claims).
@@ -55,7 +65,10 @@
 │   └── test_audit_pipeline.py # Comprehensive pytest suite
 ├── INTERVIEW_PREP.md      # Zero-to-one engineering & interview preparation guide
 ├── pyproject.toml
+├── Dockerfile
+├── .dockerignore
 ├── requirements.txt
+├── requirements-prod.txt
 └── .env.example
 ```
 
@@ -90,12 +103,24 @@ uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/python evals/run_evals.py
 ```
 
-### 4. Verified Benchmark Snapshot (`evals/run_evals.py` & `pytest`)
-- **Pytest (`tests/test_audit_pipeline.py`)**: `11 passed` (idempotency replay & `409` conflict, Pydantic `422` validation, PII masking + GSTIN preservation, white-text PDF prompt-injection blocking, 7-day duplicate/near-duplicate detection, Tier 1 -> Tier 2 escalation, MCP tool calls, multipart image OCR, metrics API, and web console serving).
+### 4. Deploy Free on Hugging Face Spaces (Docker SDK)
+1. Create a new **Space** on Hugging Face selecting **Docker** as the SDK.
+2. Push this repository to your Space remote (or connect via GitHub sync):
+   ```bash
+   git remote add hf https://huggingface.co/spaces/<your-hf-username>/spendguard-ai
+   git push hf main
+   ```
+3. In your Space **Settings → Variables and secrets**, add:
+   - **Secret**: `GEMINI_API_KEY` (or `OPENAI_API_KEY`)
+   - **Variables**: `SPENDGUARD_LLM_MODE=gemini`, `SPENDGUARD_TIER1_MODEL=gemini-3.5-flash-lite`, `SPENDGUARD_TIER2_MODEL=gemini-3.8-flash`
+4. Open your standalone live app at `https://<your-hf-username>-spendguard-ai.hf.space`.
+
+### 5. Verified Benchmark Snapshot (`evals/run_evals.py` & `pytest`)
+- **Pytest (`tests/test_audit_pipeline.py`)**: `15 passed` (idempotency replay & `409` conflict, Pydantic `422` validation, PII masking + GSTIN & visual year preservation, white-text PDF prompt-injection & metadata tampering blocking, 7-day duplicate/near-duplicate & cross-employee detection, Tier 1 -> Tier 2 escalation, MCP tool calls, `GST_MATH_DISCREPANCY`, multipart image OCR, HITL review & policies API, and web console serving).
 - **25-Sample Benchmark**:
   - **Extraction Accuracy**: `100.00%` (`merchant_name`, `gstin`, `invoice_date`, `total_amount`, `tax_amount`, `line_items`)
   - **Decision & Routing Accuracy**: `100.00%` (`Tier 1 = 11`, `Tier 2 = 14`)
   - **Violation & Security Detection**: `Precision = 1.0000`, `Recall = 1.0000`, `F1 = 1.0000` (`TP=18, FP=0, FN=0`)
   - **PII Redaction Recall / GSTIN Preservation**: `100.00%` / `100.00%`
-  - **Latency**: `Mean = 158.64 ms`, `p50 = 81.00 ms`, `p95 = 277.60 ms`
-  - **FinOps Cost Savings**: `₹1.9771` total cost vs. `₹3.5050` all-Tier-2 (`₹1.5279` / `43.59%` saved)
+  - **Latency**: `Mean = 157.80 ms`, `p50 = 80.00 ms`, `p95 = 281.60 ms`
+  - **FinOps Cost Savings**: `₹2.0231` total cost vs. `₹3.5050` all-Tier-2 (`₹1.4819` / `42.28%` saved)
