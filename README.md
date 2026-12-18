@@ -1,13 +1,3 @@
----
-title: SpendGuard AI
-emoji: 🛡️
-colorFrom: indigo
-colorTo: blue
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # SpendGuard AI
 
 **SpendGuard AI** is a production-grade **Autonomous Expense Audit & Policy-Enforcement Microservice** built for Indian B2B2C corporate spend management platforms (handling GST invoices, employee reimbursements, and corporate card claims).
@@ -66,6 +56,7 @@ pinned: false
 ├── INTERVIEW_PREP.md      # Zero-to-one engineering & interview preparation guide
 ├── pyproject.toml
 ├── Dockerfile
+├── render.yaml
 ├── .dockerignore
 ├── requirements.txt
 ├── requirements-prod.txt
@@ -103,17 +94,12 @@ uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/python evals/run_evals.py
 ```
 
-### 4. Deploy Free on Hugging Face Spaces (Docker SDK)
-1. Create a new **Space** on Hugging Face selecting **Docker** as the SDK.
-2. Push this repository to your Space remote (or connect via GitHub sync):
-   ```bash
-   git remote add hf https://huggingface.co/spaces/<your-hf-username>/spendguard-ai
-   git push hf main
-   ```
-3. In your Space **Settings → Variables and secrets**, add:
-   - **Secret**: `GEMINI_API_KEY` (or `OPENAI_API_KEY`)
-   - **Variables**: `SPENDGUARD_LLM_MODE=gemini`, `SPENDGUARD_TIER1_MODEL=gemini-3.5-flash-lite`, `SPENDGUARD_TIER2_MODEL=gemini-3.8-flash`
-4. Open your standalone live app at `https://<your-hf-username>-spendguard-ai.hf.space`.
+### 4. Deploy Free on Render (Docker Blueprint — No Credit Card Required)
+1. Push or fork this repository on GitHub (`adityaatrivedi/spendguard-ai`).
+2. Log in to [Render](https://dashboard.render.com) with GitHub → click **New +** → **Blueprint** → select `spendguard-ai`.
+3. Render automatically reads [render.yaml](render.yaml) and [Dockerfile](Dockerfile) (with `tesseract-ocr` and memory-optimized `SPENDGUARD_ENABLE_SPACY=false` for the 512 MB free tier).
+4. Paste your `GEMINI_API_KEY` when prompted and click **Apply**.
+5. Once live, open `https://<your-service>.onrender.com` for the web console and `/docs` for Swagger API docs. *(Free Render instances sleep after 15 minutes of inactivity and take ~50s to wake on the first visit.)*
 
 ### 5. Verified Benchmark Snapshot (`evals/run_evals.py` & `pytest`)
 - **Pytest (`tests/test_audit_pipeline.py`)**: `15 passed` (idempotency replay & `409` conflict, Pydantic `422` validation, PII masking + GSTIN & visual year preservation, white-text PDF prompt-injection & metadata tampering blocking, 7-day duplicate/near-duplicate & cross-employee detection, Tier 1 -> Tier 2 escalation, MCP tool calls, `GST_MATH_DISCREPANCY`, multipart image OCR, HITL review & policies API, and web console serving).

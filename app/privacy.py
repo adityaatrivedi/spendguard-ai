@@ -1,10 +1,9 @@
 """Pre-LLM PII redaction module using deterministic Indian regexes and contextual NER."""
 
 from dataclasses import dataclass, field
+import os
 import re
-from typing import Iterable
-
-import spacy
+from typing import Any, Iterable
 
 
 # Valid 15-character Indian GSTIN format: 2 digits + 10-char PAN + entity + Z + check digit
@@ -39,10 +38,24 @@ LABELED_NAME_PATTERN = re.compile(
     r"(?im)^((?:cardholder|employee\s*name|guest\s*name|passenger\s*name|customer\s*name)\s*[:\-]\s*)([A-Za-z][A-Za-z.\s]{1,50})$"
 )
 
-try:
-    _NLP = spacy.load("en_core_web_sm")
-except Exception:
-    _NLP = None
+_NLP: Any = False  # Lazy-loaded sentinel; False means uninitialized
+
+
+def _get_nlp() -> Any:
+    """Lazy-load spaCy model unless SPENDGUARD_ENABLE_SPACY=false (saves ~200 MB RAM on 512 MB hosts)."""
+    global _NLP
+    if _NLP is not False:
+        return _NLP
+    if os.environ.get("SPENDGUARD_ENABLE_SPACY", "true").lower() in ("0", "false", "no"):
+        _NLP = None
+        return None
+    try:
+        import spacy
+
+        _NLP = spacy.load("en_core_web_sm")
+    except Exception:
+        _NLP = None
+    return _NLP
 
 
 @dataclass
@@ -181,8 +194,9 @@ def redact_pii(text: str) -> RedactionResult:
         if _overlaps((name_start, name_end), occupied):
             continue
         should_redact = True
-        if _NLP is not None and len(candidate_name.split()) >= 2:
-            doc = _NLP(candidate_name)
+        nlp = _get_nlp()
+        if nlp is not None and len(candidate_name.split()) >= 2:
+            doc = nlp(candidate_name)
             # Redact if NER recognizes PERSON or it's an explicit personal label
             should_redact = any(ent.label_ == "PERSON" for ent in doc.ents) or True
         if should_redact and candidate_name:

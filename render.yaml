@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: spendguard-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: SPENDGUARD_LLM_MODE
+        value: gemini
+      - key: SPENDGUARD_TIER1_MODEL
+        value: gemini-3.5-flash-lite
+      - key: SPENDGUARD_TIER2_MODEL
+        value: gemini-3.8-flash
+      - key: SPENDGUARD_ENABLE_SPACY
+        value: "false"
+      - key: GEMINI_API_KEY
+        sync: false
